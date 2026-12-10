@@ -1,15 +1,15 @@
-﻿# 04 Â· Despliegue y operaciÃ³n
+﻿# 04 · Despliegue y operación
 
 ## 1. Requisitos previos
 
-| Recurso | MÃ­nimo |
+| Recurso | Mínimo |
 |---|---|
 | CPU / RAM | 2 vCPU / 4 GB (SQL Server consume ~2 GB) |
 | Disco | 5 GB libres |
 | Software | Docker Engine 24+, Docker Compose v2, Git, curl |
 | Red | Puerto 8080 (web) y 1433 (BD, opcional) |
 
-## 2. PreparaciÃ³n de dependencias
+## 2. Preparación de dependencias
 
 ```bash
 git clone https://github.com/jeanfeqreuncy/el_jardin_restaurante.git
@@ -27,7 +27,7 @@ MSSQL_SA_PASSWORD="<clave-fuerte-de-sa>"
 APP_PORT=8080
 ```
 
-> Las claves deben cumplir la polÃ­tica de SQL Server: mayÃºscula, minÃºscula, nÃºmero y sÃ­mbolo, mÃ­nimo 8 caracteres.
+> Las claves deben cumplir la política de SQL Server: mayúscula, minúscula, número y símbolo, mínimo 8 caracteres.
 
 ## 3. Despliegue inicial
 
@@ -35,13 +35,13 @@ APP_PORT=8080
 docker compose up -d --build
 ```
 
-Secuencia automÃ¡tica:
+Secuencia automática:
 
 1. `db` inicia SQL Server 2022 y su healthcheck espera a que acepte conexiones.
-2. `db-init` ejecuta `database.sql` (base, tablas, Ã­ndices) y crea el login `eljardin_app` con los permisos `db_datareader` y `db_datawriter`.
+2. `db-init` ejecuta `database.sql` (base, tablas, índices) y crea el login `eljardin_app` con los permisos `db_datareader` y `db_datawriter`.
 3. `web` se construye con PHP 8.3, Apache y los drivers `sqlsrv`/`pdo_sqlsrv`, y arranca en el puerto 8080.
 
-## 4. VerificaciÃ³n post-despliegue
+## 4. Verificación post-despliegue
 
 ```bash
 docker compose ps
@@ -58,34 +58,34 @@ Resultado esperado:
 RESULTADO: despliegue operativo.
 ```
 
-VerificaciÃ³n manual:
+Verificación manual:
 
-| ComprobaciÃ³n | Comando | Esperado |
+| Comprobación | Comando | Esperado |
 |---|---|---|
 | Estado de contenedores | `docker compose ps` | `db` healthy, `web` up, `db-init` exited (0) |
 | Estado de la app | `curl -s localhost:8080/health.php` | `"base_datos": "ok"` |
 | Login administrativo | abrir `/login.php` | formulario visible |
-| Reserva de prueba | abrir `/reservas.php` | cÃ³digo de reserva generado |
+| Reserva de prueba | abrir `/reservas.php` | código de reserva generado |
 | Logs sin errores | `docker compose logs --tail=50 web` | sin `Fatal error` |
 
 ## 5. Despliegue incremental de nuevas versiones
 
 ```bash
 git pull origin main
-git checkout v1.1.0            # opcional: versiÃ³n etiquetada
+git checkout v1.1.0            # opcional: versión etiquetada
 docker compose build web
 docker compose up -d --no-deps web
 bash scripts/verify-deploy.sh
 ```
 
-`--no-deps` evita recrear la base de datos en despliegues de solo aplicaciÃ³n.
+`--no-deps` evita recrear la base de datos en despliegues de solo aplicación.
 
-## 6. SupervisiÃ³n y disponibilidad
+## 6. Supervisión y disponibilidad
 
 | Indicador | Fuente | Umbral |
 |---|---|---|
-| Disponibilidad del sitio | `health.php` HTTP 200 | â‰¥ 99 % |
-| Estado de la base | `health.php` â†’ `base_datos` | `ok` |
+| Disponibilidad del sitio | `health.php` HTTP 200 | ≥ 99 % |
+| Estado de la base | `health.php` → `base_datos` | `ok` |
 | Reinicios inesperados | `docker compose ps` | 0 |
 | Uso de disco del volumen | `docker system df` | < 80 % |
 | Errores en logs | `docker compose logs web` | sin `Fatal error` |
@@ -95,7 +95,7 @@ Healthchecks configurados:
 - `db`: `sqlcmd -Q "SELECT 1"` cada 10 s.
 - `web`: `GET /health.php` cada 15 s.
 
-Programar una comprobaciÃ³n externa (cron, Uptime Kuma o GitHub Actions programado) apuntando a `/health.php`.
+Programar una comprobación externa (cron, Uptime Kuma o GitHub Actions programado) apuntando a `/health.php`.
 
 ## 7. Control de versiones desplegadas
 
@@ -106,21 +106,21 @@ git push origin v1.0.0
 docker image inspect el-jardin/web:1.0.0 --format '{{.Id}}'
 ```
 
-ConvenciÃ³n: `vMAJOR.MINOR.PATCH`. La versiÃ³n visible en `health.php` proviene de `APP_VERSION`.
+Convención: `vMAJOR.MINOR.PATCH`. La versión visible en `health.php` proviene de `APP_VERSION`.
 
 ## 8. Rollback
 
 ```bash
-# Volver a la versiÃ³n anterior del cÃ³digo
+# Volver a la versión anterior del código
 git checkout v0.9.0
 
-# Reconstruir solo la aplicaciÃ³n
+# Reconstruir solo la aplicación
 docker compose build web
 docker compose up -d --no-deps web
 bash scripts/verify-deploy.sh
 ```
 
-Si el problema estÃ¡ en la base de datos:
+Si el problema está en la base de datos:
 
 ```bash
 docker compose stop web
@@ -129,7 +129,7 @@ docker run --rm -v el-jardin_mssql-data:/data -v "$PWD/backups:/backup" alpine \
 docker compose up -d
 ```
 
-## 9. Respaldo y restauraciÃ³n
+## 9. Respaldo y restauración
 
 Respaldo del volumen:
 
@@ -138,7 +138,7 @@ docker run --rm -v el-jardin_mssql-data:/data -v "$PWD/backups:/backup" alpine \
   tar czf /backup/mssql-$(date +%F).tgz -C /data .
 ```
 
-RestauraciÃ³n:
+Restauración:
 
 ```bash
 docker compose down
@@ -151,5 +151,5 @@ docker compose up -d
 
 ```bash
 docker compose down          # conserva el volumen de datos
-docker compose down -v       # elimina tambiÃ©n la base de datos (solo pruebas)
+docker compose down -v       # elimina también la base de datos (solo pruebas)
 ```
