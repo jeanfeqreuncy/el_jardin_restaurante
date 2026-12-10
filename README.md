@@ -7,6 +7,8 @@
 
 **Puesto de trabajo digital para un emprendimiento local de Cusco**
 
+> **Estado del proyecto:** pipeline en verde ✅ · [última ejecución](https://github.com/jeanfeqreuncy/el_jardin_restaurante/actions/runs/48618784874) · [release v1.0.0](https://github.com/jeanfeqreuncy/el_jardin_restaurante/releases/tag/v1.0.0)
+
 Sitio web pÃºblico, reservas en lÃ­nea, formulario de contacto y panel administrativo para el restaurante **El JardÃ­n**. Proyecto de la unidad didÃ¡ctica **Despliegue y OperaciÃ³n (DevOps)**: cÃ³digo versionado en GitHub, integraciÃ³n continua con GitHub Actions y despliegue reproducible con Docker.
 
 ---
