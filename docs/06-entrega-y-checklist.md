@@ -1,5 +1,16 @@
 # 06 · Entrega y checklist
 
+## 0. Evidencia de ejecución
+
+| Evidencia | Enlace / resultado |
+|---|---|
+| Repositorio público | <https://github.com/jeanfeqreuncy/el_jardin_restaurante> |
+| Pipeline CI/CD completo | [Ejecución 48618784874](https://github.com/jeanfeqreuncy/el_jardin_restaurante/actions/runs/48618784874) — 3 jobs en verde |
+| Release entregable | [v1.0.0](https://github.com/jeanfeqreuncy/el_jardin_restaurante/releases/tag/v1.0.0) |
+| Verificación post-despliegue | `bash scripts/verify-deploy.sh` ejecutado en CI: páginas públicas 200 y `base_datos: ok` |
+| Imagen construida | `el-jardin/web:1.0.0` (PHP 8.3 + Apache + `sqlsrv` + `pdo_sqlsrv`) |
+| Base de datos | SQL Server 2022 inicializada por `db-init` (3 tablas) |
+
 ## 1. Correspondencia con la rúbrica
 
 | Bloque del esquema | Evidencia en el repositorio |
