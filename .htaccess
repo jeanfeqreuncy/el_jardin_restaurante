@@ -1,0 +1,12 @@
+Options -Indexes
+DirectoryIndex index.php
+
+# Archivos de configuracion y scripts de base de datos: nunca servirlos por HTTP
+<FilesMatch "^(\.env.*|database\.sql|crear_usuario_sqlserver\.sql|LEEME-ABRIR\.txt|INSTALACION_SQL_SERVER\.txt|README\.md|CONTRIBUTING\.md)$">
+    Require all denied
+</FilesMatch>
+
+# Cualquier archivo oculto (.env, .git, .htaccess, etc.)
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

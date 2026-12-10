@@ -1,0 +1,26 @@
+# Credenciales y configuracion local (NUNCA versionar)
+.env
+.env.*
+!.env.example
+
+# Utilidades locales de instalacion (no forman parte de la entrega)
+*.bak
+instalar.php
+verificar_sqlserver.php
+
+# Dependencias
+/vendor/
+/node_modules/
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Logs y temporales
+*.log
+/tmp/
+/tests/tmp/
