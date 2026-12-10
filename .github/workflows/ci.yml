@@ -1,0 +1,137 @@
+name: CI - El Jardin
+
+on:
+  push:
+    branches: [main, develop]
+    tags: ["v*"]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_PORT: "8080"
+
+jobs:
+  # ------------------------------------------------------------
+  # 1. Validacion: sintaxis PHP, secretos y configuracion
+  # ------------------------------------------------------------
+  validacion:
+    name: Validacion de codigo
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          coverage: none
+
+      - name: Crear .env de pruebas desde la plantilla
+        run: cp .env.example .env
+
+      - name: Control de credenciales versionadas
+        run: bash scripts/check-secrets.sh
+
+      - name: Verificar sintaxis de todos los archivos PHP
+        run: |
+          set -euo pipefail
+          mapfile -t archivos < <(git ls-files '*.php')
+          for archivo in "${archivos[@]}"; do
+            php -l "$archivo" > /dev/null
+          done
+          echo "OK: ${#archivos[@]} archivos PHP sin errores de sintaxis."
+
+      - name: Validar docker-compose.yml
+        run: docker compose config --quiet
+
+      - name: Analizar scripts de shell
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+          shellcheck -S error docker/*.sh scripts/*.sh
+
+  # ------------------------------------------------------------
+  # 2. Build: construir la imagen Docker de la aplicacion
+  # ------------------------------------------------------------
+  imagen:
+    name: Construir imagen Docker
+    needs: validacion
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Construir imagen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: el-jardin/web:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Verificar extensiones de SQL Server en la imagen
+        run: |
+          set -euo pipefail
+          php_modules="$(docker run --rm el-jardin/web:ci php -m)"
+          echo "$php_modules" | grep -qi 'pdo_sqlsrv'
+          echo "$php_modules" | grep -qi '^sqlsrv$'
+          echo "OK: extensiones sqlsrv y pdo_sqlsrv presentes."
+
+  # ------------------------------------------------------------
+  # 3. Despliegue: levantar el entorno y verificar post-despliegue
+  # ------------------------------------------------------------
+  despliegue:
+    name: Despliegue y verificacion
+    needs: imagen
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar variables de entorno de prueba
+        run: cp .env.example .env
+
+      - name: Levantar servicios (web + SQL Server)
+        run: docker compose up -d --build
+
+      - name: Esperar disponibilidad de la aplicacion
+        run: |
+          set -uo pipefail
+          for intento in $(seq 1 60); do
+            codigo="$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/ || true)"
+            if [ "$codigo" = "200" ]; then
+              echo "Aplicacion disponible tras $intento intento(s)."
+              exit 0
+            fi
+            echo "Intento $intento: HTTP $codigo. Esperando 5s..."
+            sleep 5
+          done
+          echo "ERROR: la aplicacion no respondio a tiempo."
+          docker compose ps
+          exit 1
+
+      - name: Verificacion post-despliegue
+        run: bash scripts/verify-deploy.sh http://localhost:8080
+
+      - name: Mostrar logs de los contenedores
+        if: always()
+        run: docker compose logs --tail=200
+
+      - name: Apagar entorno
+        if: always()
+        run: docker compose down -v

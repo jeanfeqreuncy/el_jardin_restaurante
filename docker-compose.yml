@@ -1,0 +1,98 @@
+# ============================================================
+# EL JARDIN - Orquestacion Docker Compose
+# Uso:  cp .env.example .env  ->  editar .env  ->  docker compose up -d --build
+# ============================================================
+
+name: el-jardin
+
+services:
+  # --- Base de datos: Microsoft SQL Server 2022 ---
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: eljardin-db
+    environment:
+      ACCEPT_EULA: ${ACCEPT_EULA:-Y}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      MSSQL_PID: Express
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+      - ./docker/db-healthcheck.sh:/usr/local/bin/db-healthcheck.sh:ro
+    healthcheck:
+      test: ["CMD", "bash", "/usr/local/bin/db-healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - eljardin
+
+  # --- Inicializacion idempotente: base de datos, tablas y login de la app ---
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: eljardin-db-init
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+    volumes:
+      - ./database.sql:/scripts/database.sql:ro
+      - ./docker/db-init.sh:/scripts/db-init.sh:ro
+    entrypoint: ["/bin/bash", "/scripts/db-init.sh"]
+    restart: "no"
+    networks:
+      - eljardin
+
+  # --- Aplicacion PHP 8.3 + Apache ---
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: el-jardin/web:1.0.0
+    container_name: eljardin-web
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      APP_NAME: ${APP_NAME:-El Jardin - Restaurante}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      APP_VERSION: ${APP_VERSION:-1.0.0}
+      # Dentro de la red de Compose el host de la BD es el servicio "db"
+      DB_SERVER: db
+      DB_NAME: ${DB_NAME}
+      DB_AUTH_MODE: ${DB_AUTH_MODE:-sql}
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      DB_ENCRYPT: ${DB_ENCRYPT:-true}
+      DB_TRUST_SERVER_CERTIFICATE: ${DB_TRUST_SERVER_CERTIFICATE:-true}
+      DB_LOGIN_TIMEOUT: ${DB_LOGIN_TIMEOUT:-10}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-tls}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM_EMAIL: ${MAIL_FROM_EMAIL:-reservas@eljardinrestaurantcusco.com}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-El Jardin - Restaurante}
+      MAIL_TO_EMAIL: ${MAIL_TO_EMAIL:-reservas@eljardinrestaurantcusco.com}
+      MAIL_TO_NAME: ${MAIL_TO_NAME:-Reservas El Jardin}
+      MAIL_USE_PHP_MAIL: ${MAIL_USE_PHP_MAIL:-false}
+    ports:
+      - "${APP_PORT:-8080}:80"
+    restart: unless-stopped
+    networks:
+      - eljardin
+
+networks:
+  eljardin:
+    driver: bridge
+
+volumes:
+  mssql-data:
