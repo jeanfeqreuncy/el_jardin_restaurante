@@ -63,7 +63,10 @@ IF USER_ID(N'$USER_ESC') IS NULL
     CREATE USER [$USER_ESC] FOR LOGIN [$USER_ESC];
 ELSE
     ALTER USER [$USER_ESC] WITH LOGIN = [$USER_ESC];
+"
 
+# Los roles se asignan en un lote separado para garantizar que el usuario ya exista.
+"$SQLCMD" -S "$DB_HOST" -U sa -P "$MSSQL_SA_PASSWORD" -C -b -d "$DB_NAME" -Q "
 IF NOT EXISTS (
     SELECT 1
     FROM sys.database_role_members AS drm
