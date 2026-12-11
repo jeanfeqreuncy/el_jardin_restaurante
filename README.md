@@ -171,7 +171,7 @@ Todas las credenciales se leen de variables de entorno. El archivo `.env` **no s
 
 ---
 
-## 6. EjecuciÃ³n local con XAMPP (alternativa)
+## 6. Ejecucion local con XAMPP (alternativa)
 
 1. Copia el proyecto en `C:\xampp\htdocs\el_jardin_restaurante`.
 2. Habilita `pdo_sqlsrv` y `sqlsrv` en `C:\xampp\php\php.ini`.
@@ -209,7 +209,7 @@ GuÃ­a completa en [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ---
 
-## 8. IntegraciÃ³n continua y despliegue
+## 8. Integracion continua y despliegue
 
 El pipeline [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en cada `push` a `main`/`develop`, en Pull Requests y de forma manual.
 
