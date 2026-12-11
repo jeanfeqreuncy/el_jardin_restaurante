@@ -1,4 +1,4 @@
-﻿# El JardÃ­n â€“ Restaurante
+﻿# El JARDIN Restaurante
 
 [![CI](https://github.com/jeanfeqreuncy/el_jardin_restaurante/actions/workflows/ci.yml/badge.svg)](https://github.com/jeanfeqreuncy/el_jardin_restaurante/actions/workflows/ci.yml)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
