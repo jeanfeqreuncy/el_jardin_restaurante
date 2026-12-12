@@ -6,7 +6,7 @@ require __DIR__ . '/includes/header.php';
 <section class="hero hero--home">
     <div class="hero__shade"></div>
     <div class="container hero__content">
-        <p class="eyebrow eyebrow--light"><span></span> COCINA FRESCA · SABORES NATURALES</p>
+        <p class="eyebrow eyebrow--light"><span></span> COCINA FRESCA · SABORES </p>
         <h1>Un Jardín de sabores<br><em>en el corazón de Cusco.</em></h1>
         <p class="hero__lead">Disfruta una experiencia saludable con ingredientes frescos, propuestas vegetarianas y veganas, café de especialidad y mucho más.</p>
         <div class="hero__actions">
